@@ -20,7 +20,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pixFavorecido: 'EUNICE ABADIA MARTINS',
   cartazInstrucoesUrl: 'https://i.ibb.co/rBmXnc7/info-pix.png',
   referenciasPredefinidas: [
-    { id: 'ref-1', label: 'À VISTA (NOVEMBRO)', valor: 115.0 },
     { id: 'ref-2', label: 'À VISTA (DEZEMBRO)', valor: 120.0 },
     { id: 'ref-3', label: 'À VISTA (CRIANÇA)', valor: 70.0 },
     { id: 'ref-4', label: 'PARCELA (ADULTO)', valor: 40.0 },
@@ -182,6 +181,16 @@ export function generateReceiptId(): string {
 }
 
 export function getEffectiveDefaultSettings(): AppSettings {
+  try {
+    if (typeof window !== 'undefined') {
+      const savedDefault = localStorage.getItem(DEFAULT_STATE_KEY);
+      if (savedDefault) {
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(savedDefault) };
+      }
+    }
+  } catch {
+    // fallback
+  }
   return { ...DEFAULT_SETTINGS };
 }
 
@@ -223,6 +232,7 @@ export function getSettings(): AppSettings {
           r.valor === 0 ||
           !r.valor ||
           r.label.includes('OUTUBRO') ||
+          r.label.includes('NOVEMBRO') ||
           r.label.includes('Mensalidade') ||
           r.label.includes('Matrícula') ||
           r.label.includes('Diploma') ||
@@ -256,17 +266,37 @@ export function resetToDefaultSettings(): AppSettings {
 }
 
 // Chave de versão para atualização imediata em clientes com cache
-const CONFIG_VERSION_KEY = 'pixsync_config_version_v10';
+const CONFIG_VERSION_KEY = 'pixsync_config_version_v12';
 
 // Inicializa e sincroniza o estado atual como padrão definitivo do sistema
 export function syncCurrentStateAsPermanentDefault(): void {
   try {
     if (typeof window !== 'undefined') {
       const version = localStorage.getItem(CONFIG_VERSION_KEY);
-      if (version !== 'v10') {
-        localStorage.setItem(DEFAULT_STATE_KEY, JSON.stringify(DEFAULT_SETTINGS));
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(DEFAULT_SETTINGS));
-        localStorage.setItem(CONFIG_VERSION_KEY, 'v10');
+      if (version !== 'v12') {
+        const existingRaw = localStorage.getItem(SETTINGS_KEY);
+        let nextSettings = { ...DEFAULT_SETTINGS };
+        if (existingRaw) {
+          try {
+            const parsed = JSON.parse(existingRaw);
+            const filteredRefs = Array.isArray(parsed.referenciasPredefinidas)
+              ? parsed.referenciasPredefinidas.filter(
+                  (r: { label?: string }) => !r?.label?.includes('NOVEMBRO')
+                )
+              : [];
+            nextSettings = {
+              ...DEFAULT_SETTINGS,
+              ...parsed,
+              referenciasPredefinidas:
+                filteredRefs.length > 0 ? filteredRefs : DEFAULT_SETTINGS.referenciasPredefinidas,
+            };
+          } catch {
+            // fallback para DEFAULT_SETTINGS
+          }
+        }
+        localStorage.setItem(DEFAULT_STATE_KEY, JSON.stringify(nextSettings));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+        localStorage.setItem(CONFIG_VERSION_KEY, 'v12');
         return;
       }
       const currentRaw = localStorage.getItem(SETTINGS_KEY);
