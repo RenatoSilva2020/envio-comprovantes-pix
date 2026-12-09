@@ -261,15 +261,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <input
                 type="text"
                 value={formData.spreadsheetId}
-                onChange={(e) =>
-                  setFormData({ ...formData, spreadsheetId: e.target.value.trim() })
-                }
+                onChange={(e) => {
+                  const val = e.target.value.trim();
+                  const match = val.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+                  setFormData({ ...formData, spreadsheetId: match ? match[1] : val });
+                }}
                 placeholder="Ex: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
                 required
                 className="w-full px-3.5 py-2.5 font-mono text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden bg-slate-50/50"
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                Encontrado na URL da planilha: docs.google.com/spreadsheets/d/<strong>[ESTE-ID]</strong>/edit
+                Encontrado na URL da planilha: docs.google.com/spreadsheets/d/<strong>[ESTE-ID]</strong>/edit (você pode colar o link completo ou apenas o ID)
               </p>
             </div>
 
@@ -294,9 +296,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <input
                 type="text"
                 value={formData.driveFolderId}
-                onChange={(e) =>
-                  setFormData({ ...formData, driveFolderId: e.target.value.trim() })
-                }
+                onChange={(e) => {
+                  const val = e.target.value.trim();
+                  const match = val.match(/\/folders\/([a-zA-Z0-9-_]+)/);
+                  setFormData({ ...formData, driveFolderId: match ? match[1] : val });
+                }}
                 placeholder="Ex: 1a2B3c4D5e6F7g8H9i0J_kLmNoPqRsTuV"
                 className="w-full px-3.5 py-2.5 font-mono text-xs border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden bg-white shadow-2xs"
               />

@@ -296,6 +296,30 @@ export const SyncSheetsModal: React.FC<SyncSheetsModalProps> = ({
                     <span>{testResult.message}</span>
                   </div>
                 )}
+
+                {!settings.spreadsheetId?.trim() && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-900 space-y-1.5">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        O campo <strong>ID da Planilha do Google</strong> está vazio. Se o seu Apps Script não estiver vinculado diretamente à planilha, será necessário informar o ID da planilha nas configurações.
+                      </span>
+                    </div>
+                    {showSettingsTab && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onNavigateToSettings();
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md text-[11px] cursor-pointer"
+                      >
+                        <Settings className="w-3 h-3" />
+                        <span>Informar ID da Planilha</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Counters */}

@@ -352,6 +352,15 @@ function saveAttachmentToDrive(base64Data, originalName, mimeType, receiptId, cp
  * Abre a planilha pelo ID ou usa a planilha ativa se o script estiver vinculado
  */
 function getSpreadsheet(spreadsheetId) {
+  var cleanId = (spreadsheetId || '').trim();
+  if (cleanId && cleanId !== 'COLE_AQUI_O_ID_DA_PLANILHA' && cleanId !== '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms') {
+    try {
+      return SpreadsheetApp.openById(cleanId);
+    } catch (e) {
+      Logger.log('Aviso ao abrir planilha por ID (' + cleanId + '): ' + e);
+    }
+  }
+
   try {
     var activeSs = SpreadsheetApp.getActiveSpreadsheet();
     if (activeSs) {
@@ -361,20 +370,16 @@ function getSpreadsheet(spreadsheetId) {
     // Script Standalone
   }
 
-  if (spreadsheetId && spreadsheetId.trim() && spreadsheetId !== 'COLE_AQUI_O_ID_DA_PLANILHA' && spreadsheetId !== '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms') {
-    try {
-      return SpreadsheetApp.openById(spreadsheetId.trim());
-    } catch (e) {
-      Logger.log('Aviso ao abrir planilha por ID: ' + e);
-    }
-  }
-  return SpreadsheetApp.getActiveSpreadsheet();
+  throw new Error('Planilha não encontrada. Informe o ID da Planilha do Google nas configurações ou vincule este Apps Script diretamente a uma planilha.');
 }
 
 /**
  * Obtém ou cria a aba com cabeçalho profissional e formatação moderna
  */
 function getOrCreateSheet(spreadsheet, sheetName) {
+  if (!spreadsheet) {
+    throw new Error('Planilha não encontrada (null). Verifique o ID da Planilha do Google.');
+  }
   let sheet = spreadsheet.getSheetByName(sheetName);
   if (!sheet) {
     sheet = spreadsheet.insertSheet(sheetName);

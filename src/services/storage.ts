@@ -6,11 +6,11 @@ const RECEIPTS_KEY = 'pixsync_receipts_v1';
 const CLIENTS_KEY = 'pixsync_clients_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  spreadsheetId: '',
+  spreadsheetId: '15p2XIPGdppgE9e5HoL510j3IuImvJGU8_gy5It0626k',
   gasWebAppUrl: 'https://script.google.com/macros/s/AKfycbxdGaf01Bqah9zCI_TWnX88Q92mI8kqjIT55FbrcOLtmVUrEYaQsDkqPQN1MGkaBKCcww/exec',
   apiSecretToken: 'pix-sync-sec-2026',
   sheetName: 'Comprovantes_Pix',
-  driveFolderId: '',
+  driveFolderId: '1bvrqMSU6ThReX7R5TpwbSfx1kxPkHTJZ',
   driveFolderName: 'Comprovantes_Pix_Uploads',
   institutionName: 'Escola Estadual Mário Porto (EEMP)',
   autoSyncWithGas: true,
@@ -204,8 +204,11 @@ export function getSettings(): AppSettings {
     if (!merged.adminPassword || merged.adminPassword === 'admin') {
       merged.adminPassword = 'eemp2026';
     }
-    if (merged.spreadsheetId === '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms') {
-      merged.spreadsheetId = '';
+    if (!merged.spreadsheetId || merged.spreadsheetId === '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms') {
+      merged.spreadsheetId = DEFAULT_SETTINGS.spreadsheetId;
+    }
+    if (!merged.driveFolderId) {
+      merged.driveFolderId = DEFAULT_SETTINGS.driveFolderId;
     }
     if (!merged.pixQrCodeUrl || merged.pixQrCodeUrl.includes('pix-eemp.png')) {
       merged.pixQrCodeUrl = DEFAULT_SETTINGS.pixQrCodeUrl;
@@ -266,14 +269,14 @@ export function resetToDefaultSettings(): AppSettings {
 }
 
 // Chave de versão para atualização imediata em clientes com cache
-const CONFIG_VERSION_KEY = 'pixsync_config_version_v12';
+const CONFIG_VERSION_KEY = 'pixsync_config_version_v13';
 
 // Inicializa e sincroniza o estado atual como padrão definitivo do sistema
 export function syncCurrentStateAsPermanentDefault(): void {
   try {
     if (typeof window !== 'undefined') {
       const version = localStorage.getItem(CONFIG_VERSION_KEY);
-      if (version !== 'v12') {
+      if (version !== 'v13') {
         const existingRaw = localStorage.getItem(SETTINGS_KEY);
         let nextSettings = { ...DEFAULT_SETTINGS };
         if (existingRaw) {
@@ -287,6 +290,9 @@ export function syncCurrentStateAsPermanentDefault(): void {
             nextSettings = {
               ...DEFAULT_SETTINGS,
               ...parsed,
+              spreadsheetId: DEFAULT_SETTINGS.spreadsheetId,
+              driveFolderId: DEFAULT_SETTINGS.driveFolderId,
+              gasWebAppUrl: DEFAULT_SETTINGS.gasWebAppUrl,
               referenciasPredefinidas:
                 filteredRefs.length > 0 ? filteredRefs : DEFAULT_SETTINGS.referenciasPredefinidas,
             };
@@ -296,7 +302,7 @@ export function syncCurrentStateAsPermanentDefault(): void {
         }
         localStorage.setItem(DEFAULT_STATE_KEY, JSON.stringify(nextSettings));
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
-        localStorage.setItem(CONFIG_VERSION_KEY, 'v12');
+        localStorage.setItem(CONFIG_VERSION_KEY, 'v13');
         return;
       }
       const currentRaw = localStorage.getItem(SETTINGS_KEY);

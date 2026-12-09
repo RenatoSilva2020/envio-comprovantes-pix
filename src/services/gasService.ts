@@ -9,11 +9,31 @@ export interface GasResponse<T = any> {
 }
 
 function getCleanSpreadsheetId(settings: AppSettings): string {
-  const id = (settings.spreadsheetId || '').trim();
+  let id = (settings.spreadsheetId || '').trim();
+  const urlMatch = id.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (urlMatch && urlMatch[1]) {
+    id = urlMatch[1];
+  }
   if (!id || id === '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms' || id === 'COLE_AQUI_O_ID_DA_PLANILHA') {
     return '';
   }
   return id;
+}
+
+function formatGasErrorMessage(rawMessage: string, settings: AppSettings): string {
+  const msg = String(rawMessage || '').trim();
+  if (
+    msg.includes('getSheetByName') ||
+    msg.includes('Cannot read properties of null') ||
+    msg.includes('Planilha não encontrada')
+  ) {
+    const cleanId = getCleanSpreadsheetId(settings);
+    if (!cleanId) {
+      return "A planilha Google não foi encontrada pelo Apps Script porque o campo 'ID da Planilha do Google' está vazio nas configurações. Abra 'Configuração & GAS', cole o ID (ou link) da sua planilha e salve.";
+    }
+    return `Não foi possível abrir a planilha com ID "${cleanId}" no Apps Script. Verifique se o ID está correto em 'Configuração & GAS' e se o script tem permissão para acessar essa planilha.`;
+  }
+  return msg;
 }
 
 export async function testGasConnection(settings: AppSettings): Promise<{ ok: boolean; message: string }> {
@@ -48,7 +68,7 @@ export async function testGasConnection(settings: AppSettings): Promise<{ ok: bo
       if (data && data.status === 'error') {
         return {
           ok: false,
-          message: data.message || 'Erro retornado pelo Google Apps Script.',
+          message: formatGasErrorMessage(data.message || 'Erro retornado pelo Google Apps Script.', settings),
         };
       }
     }
@@ -119,9 +139,12 @@ export async function submitReceiptToGas(
 
     if (response.ok) {
       const result = await response.json();
+      const ok = result.success !== false;
       return {
-        success: result.success !== false,
-        message: result.message || 'Comprovante gravado com sucesso no Google Sheets!',
+        success: ok,
+        message: ok
+          ? (result.message || 'Comprovante gravado com sucesso no Google Sheets!')
+          : formatGasErrorMessage(result.message || 'Falha ao gravar na planilha.', settings),
         driveUrl: result.driveUrl,
       };
     } else {
@@ -201,10 +224,13 @@ export async function submitBatchReceiptsToGas(
 
     if (response.ok) {
       const result = await response.json();
+      const ok = result.success !== false;
       return {
-        success: result.success !== false,
-        message: result.message || `${receipts.length} comprovante(s) sincronizado(s) com a planilha!`,
-        count: receipts.length,
+        success: ok,
+        message: ok
+          ? (result.message || `${receipts.length} comprovante(s) sincronizado(s) com a planilha!`)
+          : formatGasErrorMessage(result.message || 'Falha ao sincronizar lote.', settings),
+        count: ok ? receipts.length : 0,
       };
     } else {
       return {
@@ -373,7 +399,7 @@ export async function fetchReceiptsFromGas(
     } else {
       return {
         success: false,
-        message: json.message || 'Resposta inesperada do Apps Script.',
+        message: formatGasErrorMessage(json.message || 'Resposta inesperada do Apps Script.', settings),
         receipts: [],
         count: 0,
       };
